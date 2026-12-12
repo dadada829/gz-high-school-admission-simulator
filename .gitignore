@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.sqlite*
+*.log
+/doc/
+/*.doc*
+/设计讨论提示.txt

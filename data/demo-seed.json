@@ -1,0 +1,393 @@
+{
+  "rules": {
+    "year": 2026,
+    "L": 600,
+    "G1": 720,
+    "delta": 40
+  },
+  "middles": [
+    {
+      "id": "X",
+      "name": "云汀初中"
+    },
+    {
+      "id": "Y",
+      "name": "青禾初中"
+    }
+  ],
+  "schools": [
+    {
+      "id": "A",
+      "name": "晴川高中",
+      "track": 3,
+      "total": 2,
+      "second": 1
+    },
+    {
+      "id": "B",
+      "name": "星澜高中",
+      "track": 3,
+      "total": 7,
+      "second": 3
+    },
+    {
+      "id": "C",
+      "name": "南屿高中",
+      "track": 4,
+      "total": 2,
+      "second": 0
+    },
+    {
+      "id": "D",
+      "name": "榕湾高中",
+      "track": 4,
+      "total": 3,
+      "second": 0
+    }
+  ],
+  "plans": [
+    {
+      "id": "A2X",
+      "school": "A",
+      "batch": 2,
+      "quota": 1,
+      "line": 600,
+      "middle": "X"
+    },
+    {
+      "id": "A3",
+      "school": "A",
+      "batch": 3,
+      "quota": 1
+    },
+    {
+      "id": "B1",
+      "school": "B",
+      "batch": 1,
+      "quota": 1,
+      "line": 750
+    },
+    {
+      "id": "B2X",
+      "school": "B",
+      "batch": 2,
+      "quota": 2,
+      "line": 600,
+      "middle": "X"
+    },
+    {
+      "id": "B2Y",
+      "school": "B",
+      "batch": 2,
+      "quota": 1,
+      "line": 700,
+      "middle": "Y"
+    },
+    {
+      "id": "B3",
+      "school": "B",
+      "batch": 3,
+      "quota": 3
+    },
+    {
+      "id": "C4",
+      "school": "C",
+      "batch": 4,
+      "quota": 2
+    },
+    {
+      "id": "D4",
+      "school": "D",
+      "batch": 4,
+      "quota": 3
+    }
+  ],
+  "students": [
+    {
+      "id": "S01",
+      "name": "云舟",
+      "middle": "Y",
+      "score": 719,
+      "tie": 1
+    },
+    {
+      "id": "S02",
+      "name": "星野",
+      "middle": "Y",
+      "score": 718,
+      "tie": 1
+    },
+    {
+      "id": "S03",
+      "name": "沐晴",
+      "middle": "X",
+      "score": 690,
+      "tie": 1
+    },
+    {
+      "id": "S04",
+      "name": "青岚",
+      "middle": "X",
+      "score": 760,
+      "tie": 1
+    },
+    {
+      "id": "S05",
+      "name": "松石",
+      "middle": "X",
+      "score": 751,
+      "tie": 1
+    },
+    {
+      "id": "S06",
+      "name": "星辰",
+      "middle": "X",
+      "score": 750,
+      "tie": 1
+    },
+    {
+      "id": "S07",
+      "name": "微雨",
+      "middle": "X",
+      "score": 749,
+      "tie": 1
+    },
+    {
+      "id": "S08",
+      "name": "晚风",
+      "middle": "Y",
+      "score": 740,
+      "tie": 1
+    },
+    {
+      "id": "S09",
+      "name": "云帆",
+      "middle": "Y",
+      "score": 730,
+      "tie": 1
+    },
+    {
+      "id": "S10",
+      "name": "南星",
+      "middle": "Y",
+      "score": 720,
+      "tie": 1
+    },
+    {
+      "id": "S11",
+      "name": "北辰",
+      "middle": "X",
+      "score": 720,
+      "tie": 2
+    },
+    {
+      "id": "S12",
+      "name": "向阳",
+      "middle": "Y",
+      "score": 725,
+      "tie": 1
+    },
+    {
+      "id": "S13",
+      "name": "月白",
+      "middle": "Y",
+      "score": 680,
+      "tie": 1
+    },
+    {
+      "id": "S14",
+      "name": "长夏",
+      "middle": "X",
+      "score": 640,
+      "tie": 1
+    },
+    {
+      "id": "S15",
+      "name": "春晓",
+      "middle": "X",
+      "score": 600,
+      "tie": 1
+    },
+    {
+      "id": "S16",
+      "name": "冬青",
+      "middle": "X",
+      "score": 599,
+      "tie": 1
+    }
+  ],
+  "qualifications": [
+    {
+      "id": "Q1",
+      "school": "B",
+      "student": "S07",
+      "rank": 1,
+      "qualified": true
+    }
+  ],
+  "preferences": [
+    {
+      "student": "S01",
+      "batch": 3,
+      "choices": [
+        "B"
+      ]
+    },
+    {
+      "student": "S01",
+      "batch": 4,
+      "choices": [
+        "C"
+      ]
+    },
+    {
+      "student": "S02",
+      "batch": 3,
+      "choices": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "student": "S02",
+      "batch": 4,
+      "choices": [
+        "C"
+      ]
+    },
+    {
+      "student": "S03",
+      "batch": 3,
+      "choices": [
+        "A"
+      ]
+    },
+    {
+      "student": "S04",
+      "batch": 2,
+      "choices": [
+        "A"
+      ]
+    },
+    {
+      "student": "S04",
+      "batch": 3,
+      "choices": [
+        "A"
+      ]
+    },
+    {
+      "student": "S05",
+      "batch": 2,
+      "choices": [
+        "B"
+      ]
+    },
+    {
+      "student": "S06",
+      "batch": 2,
+      "choices": [
+        "B"
+      ]
+    },
+    {
+      "student": "S07",
+      "batch": 1,
+      "choices": [
+        "B"
+      ]
+    },
+    {
+      "student": "S07",
+      "batch": 2,
+      "choices": [
+        "B"
+      ]
+    },
+    {
+      "student": "S07",
+      "batch": 3,
+      "choices": [
+        "B"
+      ]
+    },
+    {
+      "student": "S08",
+      "batch": 1,
+      "choices": [
+        "B"
+      ]
+    },
+    {
+      "student": "S08",
+      "batch": 3,
+      "choices": [
+        "B"
+      ]
+    },
+    {
+      "student": "S09",
+      "batch": 3,
+      "choices": [
+        "B"
+      ]
+    },
+    {
+      "student": "S10",
+      "batch": 3,
+      "choices": [
+        "B"
+      ]
+    },
+    {
+      "student": "S11",
+      "batch": 3,
+      "choices": [
+        "B"
+      ]
+    },
+    {
+      "student": "S12",
+      "batch": 4,
+      "choices": [
+        "C"
+      ]
+    },
+    {
+      "student": "S13",
+      "batch": 2,
+      "choices": [
+        "A"
+      ]
+    },
+    {
+      "student": "S13",
+      "batch": 4,
+      "choices": [
+        "C",
+        "D"
+      ]
+    },
+    {
+      "student": "S14",
+      "batch": 4,
+      "choices": [
+        "D"
+      ]
+    },
+    {
+      "student": "S15",
+      "batch": 4,
+      "choices": [
+        "D"
+      ]
+    },
+    {
+      "student": "S16",
+      "batch": 4,
+      "choices": [
+        "D"
+      ]
+    }
+  ]
+}
