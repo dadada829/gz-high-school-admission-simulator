@@ -115,7 +115,7 @@ export function Editor({
   }
   return (
     <>
-      <div className="bar">
+      <div className="bar data-actions">
         <label className="button">
           导入 JSON
           <input
