@@ -10,6 +10,8 @@ import {
   History,
   Layers,
   ArrowRight,
+  ChevronRight,
+  RotateCcw,
   ShieldCheck,
   School,
   GraduationCap,
@@ -149,7 +151,8 @@ function App() {
               return (
                 <button
                   key={p}
-                  className={i === page ? "active" : ""}
+                  aria-current={i === page ? "page" : undefined}
+                  disabled={busy}
                   onClick={() => go(i)}
                 >
                   <Icon size={17} />
@@ -158,18 +161,10 @@ function App() {
               );
             })}
           </nav>
-          <span className="local">
-            <i />
-            本地教学版
-          </span>
         </div>
       </header>
       <main className="wrap">
-        {busy && (
-          <div className="busy" role="status">
-            正在处理，请稍候…
-          </div>
-        )}
+        {busy && <div className="busy" role="status" aria-label="正在加载" />}
         {error && (
           <div role="alert" className="alert">
             <button onClick={() => warn("")}>关闭</button>
@@ -177,13 +172,12 @@ function App() {
           </div>
         )}
         {notice && <p className="note">{notice}</p>}
-        <fieldset disabled={busy}>
+        <fieldset key={page} disabled={busy} aria-busy={busy}>
           {page === 0 ? (
             <>
               <div className="hero">
-                <small>广州 · 公办高中招生</small>
+                {data && <small>{data.rules.year} 招生年度</small>}
                 <h1>投档总览</h1>
-                <p>从自主招生到统一招生，逐批查看每个名额的去向。</p>
                 <div className="bar">
                   {data ? (
                     <button className="primary" onClick={() => go(2)}>
@@ -199,7 +193,7 @@ function App() {
                         })
                       }
                     >
-                      载入演示数据
+                      载入初始数据
                     </button>
                   )}
                   <button onClick={() => go(1)}>管理数据</button>
@@ -221,37 +215,39 @@ function App() {
                 <div className="bar">
                   <h2>
                     <Layers />
-                    四批投档流程
+                    投档流程
                   </h2>
                   <span className="tag push">
                     <ShieldCheck size={16} />
-                    {data ? "已保存数据校验通过" : "尚未载入数据"}
+                    {data ? "数据已校验" : "未载入数据"}
                   </span>
                 </div>
-                {data && <Rules rules={data.rules} />}
+                {data && <Rules rules={data.rules} hideYear />}
                 <div className="steps">
                   {batches.map((b, i) => {
                     const Icon = [GraduationCap, Users, Landmark, School][i];
                     return (
                       <div key={b}>
-                        <Icon />
+                        <Icon className="stage-icon" />
                         <div>
                           <small>第 {b} 批</small>
                           <b>{titles[b]}</b>
                         </div>
+                        {i < batches.length - 1 && (
+                          <ChevronRight className="connector" size={18} />
+                        )}
                       </div>
                     );
                   })}
                 </div>
                 <details>
-                  <summary>查看投档规则与计划取整说明</summary>
+                  <summary>投档与名额分配规则</summary>
                   <p>
                     自招须有资格并达到控制线，按校内考核排名录取。二批仅竞争所属初中名额。二至四批按梯度、志愿序号、总分降序、同分序号升序处理。等于线可进，录取后退出。前两批余额只转入本校第三批。
                   </p>
                   <p>
                     第三批学校如设置自招，默认按总额 10% 向下取整，名额分配按
-                    50%
-                    向下取整，余数归统招。小样例手调计划展示结转。第四批独立招生。
+                    50% 向下取整，余数归统招。第四批独立招生。
                   </p>
                 </details>
               </section>
@@ -267,7 +263,7 @@ function App() {
                       onClick={() => {
                         if (
                           confirm(
-                            "重置为 16 人演示数据？将删除全部基础资料与运行历史。",
+                            "恢复 16 人初始数据？将删除当前基础资料和全部运行历史。",
                           ) &&
                           confirm("此操作无法撤销，确认重置？")
                         )
@@ -277,7 +273,7 @@ function App() {
                           });
                       }}
                     >
-                      重置演示数据
+                      <RotateCcw size={15} /> 重置数据
                     </button>
                   )}
                 </div>
@@ -311,7 +307,7 @@ function App() {
                     ])}
                   />
                 ) : (
-                  <p>尚无运行记录。载入数据后，在投档模拟中新建快照。</p>
+                  <p className="empty">暂无运行记录</p>
                 )}
               </section>
             </>
@@ -331,28 +327,28 @@ function App() {
                       await api("dataset/import", d);
                       await refresh(r?.id);
                       mark(false);
-                      tell("已保存全部基础资料，新建快照后生效。");
+                      tell("已保存，新建快照后生效。");
                     }}
                   />
                 </section>
               ) : (
                 <>
                   {page === 2 && (
-                    <section>
-                      <h2>当前基础数据</h2>
-                      {data ? (
-                        <Rules rules={data.rules} />
-                      ) : (
-                        <p>请先在总览载入演示数据。</p>
-                      )}
+                    <section className="setup">
+                      <div>
+                        <h2>当前基础数据</h2>
+                        {data ? (
+                          <Rules rules={data.rules} />
+                        ) : (
+                          <p>请先在总览载入数据。</p>
+                        )}
+                      </div>
                       {create}
                     </section>
                   )}
                   {!r ? (
                     <section>
-                      <p>
-                        尚无运行快照。新建时会保存当前全部资料，后续编辑不影响已有快照。
-                      </p>
+                      <p>暂无运行快照</p>
                       {(!data || page !== 2) && (
                         <button onClick={() => go(data ? 2 : 0)}>
                           {data ? "前往投档模拟" : "返回总览"}
@@ -433,7 +429,6 @@ function App() {
             </>
           )}
         </fieldset>
-        <footer>教学样例 · 全部数据均为虚构，不代表真实年份政策</footer>
       </main>
     </>
   );

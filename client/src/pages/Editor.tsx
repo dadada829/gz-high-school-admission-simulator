@@ -111,7 +111,7 @@ export function Editor({
       }
     } else input = await api("demo/large");
     const next = parse(input);
-    if (confirm("替换页面草稿？点击保存全部后才会写入数据库。")) update(next);
+    if (confirm("替换当前草稿？保存全部后生效。")) update(next);
   }
   return (
     <>
@@ -129,8 +129,8 @@ export function Editor({
             }}
           />
         </label>
-        {data && <a href="/api/dataset/export">导出已保存 JSON</a>}
-        <button onClick={() => task(() => load())}>生成千人样例</button>
+        {data && <a href="/api/dataset/export">导出 JSON</a>}
+        <button onClick={() => task(() => load())}>生成千人数据</button>
         <button
           className="primary push"
           disabled={!!errors.length || edit !== null}
@@ -139,9 +139,6 @@ export function Editor({
           保存全部
         </button>
       </div>
-      <p>
-        只录入虚构资料。跨表修改暂存为草稿，保存全部后生效。编号仅用字母、数字、短横线或下划线。
-      </p>
       <div className="tabs">
         {(Object.keys(fields) as Group[]).map((k) => (
           <button
@@ -184,10 +181,7 @@ export function Editor({
       </div>
       {group === "plans" && (
         <>
-          <p>
-            仅二批绑定初中。一、二批控制线可留空沿用 L，统招统一使用
-            L。以下为各校草稿合计。
-          </p>
+          <p>仅第二批绑定初中。控制线留空时使用全市最低控制线。</p>
           <Table
             head={[
               "高中",

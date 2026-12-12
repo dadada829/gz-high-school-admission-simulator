@@ -35,16 +35,9 @@ export function Compare({
   );
   return (
     <>
-      <p>
-        以 #{r.id}{" "}
-        为基准，仅修改一名考生一个批次的志愿。分数、计划、控制线和其余志愿保持不变。
-      </p>
       {cases.every((n) => n >= 0) && (
         <div className="bar">
-          {[
-            "案例一 · S01 第三批滑档后第四批录取",
-            "案例二 · S02 高分全程滑档",
-          ].map((t, j) => (
+          {["S01 · 第四批录取", "S02 · 高分滑档"].map((t, j) => (
             <button
               key={t}
               className={i === cases[j] ? "active" : ""}
@@ -136,7 +129,7 @@ export function Compare({
                     ))}
                 </>
               ) : (
-                <p>提交新志愿后在此查看完整运行结果。</p>
+                <p>等待重跑</p>
               )}
             </section>
           );

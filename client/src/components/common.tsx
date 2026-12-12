@@ -49,10 +49,16 @@ export function percent(rate: number | null) {
   return rate === null ? "无" : (rate * 100).toFixed(1) + "%";
 }
 /** 展示当前数据或快照参数。 */
-export function Rules({ rules: r }: { rules: Data["rules"] }) {
+export function Rules({
+  rules: r,
+  hideYear = false,
+}: {
+  rules: Data["rules"];
+  hideYear?: boolean;
+}) {
   return (
     <div className="rules">
-      <span>{r.year} 模拟年度</span>
+      {!hideYear && <span>{r.year} 年度</span>}
       <span>
         最低控制线 L <b>{r.L}</b>
       </span>
@@ -106,9 +112,6 @@ export function Plans({ r }: { r: Run }) {
             ].join(" / "),
         ])}
       />
-      <p>
-        完成率按录取人数除以初始名额与转入之和计算。末位按实际录取顺序确定。
-      </p>
       <h2>结转流水</h2>
       <Table
         head={[

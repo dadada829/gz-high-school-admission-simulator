@@ -90,7 +90,7 @@ export function Results({ r }: { r: Run }) {
         <Logs r={r} />
       ) : (
         <>
-          <div className="bar">
+          <div className="filters">
             <input
               placeholder="搜索考号或姓名"
               value={search}
@@ -131,7 +131,7 @@ export function Results({ r }: { r: Run }) {
             >
               清除筛选
             </button>
-            共 {list.length} 人
+            <small>共 {list.length} 人</small>
           </div>
           {selected && (
             <section className="inset">
