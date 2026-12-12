@@ -44,6 +44,22 @@ test("实际 HTTP 请求、事务回滚、冻结输入、对照与重置", async
     expect(read(db, 1).records).toEqual(read(db, 2).records);
     expect(read(db, 1).carries).toHaveLength(2);
     expect(read(db, 1).data).toEqual(small);
+    expect(detail(db, 1).demo).toBe(true);
+    const stats = await (await call("simulations/1/statistics")).json();
+    expect(stats.summaries.map((s: { count: number }) => s.count)).toEqual([
+      0, 3, 6, 5,
+    ]);
+    expect(stats.summary).toMatchObject({ total: 14, count: 14, pending: 2 });
+    expect(
+      await (
+        await call("simulations/1/results?school=B&batch=2&middle=X&plan=B2X")
+      ).json(),
+    ).toHaveLength(2);
+    await call(
+      "simulations/1/compare",
+      { student: "S02", batch: 3, choices: ["A", "B"], score: 800 },
+      400,
+    );
     await call(
       "simulations/1/compare",
       { student: "S02", batch: 3, choices: ["A", "B"] },

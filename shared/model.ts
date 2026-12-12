@@ -182,8 +182,8 @@ export function issues(d: Data) {
   }
   return errors;
 }
-/** JSON 入口校验。基础资料可暂存关联未完成的草稿，导入及运行须全部合法。 */
-export function parse(value: unknown, draft = false): Data {
+/** 校验 JSON 结构和关联，非法输入抛出包含各项原因的业务异常。 */
+export function parse(value: unknown): Data {
   const result = schema.safeParse(value);
   if (!result.success)
     throw new Problem(
@@ -197,6 +197,6 @@ export function parse(value: unknown, draft = false): Data {
     );
   const d = result.data;
   const errors = issues(d);
-  if (!draft && errors.length) throw new Problem(errors.join("\n"));
+  if (errors.length) throw new Problem(errors.join("\n"));
   return d;
 }

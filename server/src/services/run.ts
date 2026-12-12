@@ -2,6 +2,7 @@ import { Problem, parse, titles } from "../../../shared/model";
 import { advance, statistics, tier } from "../domain/admission/engine";
 import { create, dataset, read, write, type DB } from "../repositories/store";
 import { z } from "zod";
+import { small } from "../db/seed";
 /** 新建运行前重新检查基础资料，空库不允许推进。 */
 export function start(db: DB, name: string) {
   const d = dataset(db);
@@ -93,7 +94,21 @@ export function detail(db: DB, id: number) {
     rate: total ? count / total : null,
     distribution: [...distribution].sort(([a], [b]) => a - b),
   };
-  return { ...r, summary, results, statistics: statistics(r) };
+  // 只对完整教学样例展示预设结论，避免编号相同的自定义资料套用案例。
+  const demo = JSON.stringify(r.data) === JSON.stringify(small);
+  const batchStats = r.summaries.map((s) => {
+    const plans = r.plans.filter((p) => p.batch === s.batch);
+    const quota = plans.reduce((n, p) => n + p.quota + p.incoming, 0);
+    return { ...s, quota, rate: quota ? s.count / quota : null };
+  });
+  return {
+    ...r,
+    demo,
+    summary,
+    batchStats,
+    results,
+    statistics: statistics(r),
+  };
 }
 export type Run = ReturnType<typeof detail>;
 /** 导出全体去向，转义引号并阻止表格软件将名称解析为公式。 */

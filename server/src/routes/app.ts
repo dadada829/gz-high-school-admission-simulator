@@ -62,8 +62,8 @@ export function app(db: DB) {
     );
   });
   api.get(base + "/statistics", (req, res) => {
-    const { statistics, summaries, summary } = detail(db, +req.params.id);
-    res.json({ statistics, summaries, summary });
+    const { statistics, batchStats, summary } = detail(db, +req.params.id);
+    res.json({ statistics, summaries: batchStats, summary });
   });
   api.get(base + "/logs", (req, res) => {
     const { logs, carries } = detail(db, +req.params.id);
@@ -87,19 +87,17 @@ export function app(db: DB) {
           ? 400
           : 500;
     if (status === 500) console.error(err);
-    res
-      .status(status)
-      .json({
-        error: {
-          code: "HTTP_" + status,
-          message:
-            err instanceof Problem
-              ? err.message
-              : status === 400
-                ? "JSON 格式错误或超过 10 MB"
-                : "服务器错误，请查看终端",
-        },
-      });
+    res.status(status).json({
+      error: {
+        code: "HTTP_" + status,
+        message:
+          err instanceof Problem
+            ? err.message
+            : status === 400
+              ? "JSON 格式错误或超过 10 MB"
+              : "服务器错误，请查看终端",
+      },
+    });
   };
   server.use(errors);
   return server;
