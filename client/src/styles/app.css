@@ -328,6 +328,37 @@ form,
   color: #516a69;
   font-size: 14px;
 }
+.rules:first-child {
+  margin-top: 0;
+}
+.rules span {
+  white-space: nowrap;
+}
+.result-panel > h2:first-child {
+  margin-bottom: 18px;
+}
+.result-panel > .scroll:first-child {
+  margin-top: 24px;
+}
+section .metrics {
+  box-shadow: none;
+  background: #f5f9f8;
+  border: none;
+  padding: 26px 0;
+}
+.bar .danger svg {
+  color: currentColor;
+}
+.bar button,
+.button,
+form button,
+a {
+  justify-content: center;
+}
+.bar button,
+.bar a {
+  min-height: 42px;
+}
 .rules b {
   color: var(--ink);
   padding-left: 4px;
@@ -432,10 +463,9 @@ form .alert {
 }
 .filters {
   display: grid;
-  grid-template-columns: minmax(190px, 1.6fr) repeat(
-      4,
-      minmax(116px, 1fr)
-    ) auto auto;
+  grid-template-columns:
+    minmax(190px, 1.6fr) repeat(4, minmax(116px, 1fr))
+    auto auto;
   gap: 12px;
   align-items: center;
   margin-block: 24px;
@@ -487,10 +517,16 @@ form .alert {
   background: var(--accent);
 }
 @media (prefers-reduced-motion: reduce) {
-  button, a, .button, input, select {
+  button,
+  a,
+  .button,
+  input,
+  select {
     transition: none;
   }
-  button:active {transform:none}
+  button:active {
+    transform: none;
+  }
 }
 @media (max-width: 1120px) {
   .filters {
@@ -675,5 +711,33 @@ form .alert {
   }
   .bar > .danger {
     margin-left: auto;
+  }
+  .rules {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .rules:not(:has(> span:nth-child(4))) {
+    display: flex;
+  }
+  .data-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .data-actions > * {
+    padding-inline: 6px;
+  }
+  .result-tools {
+    margin-block: 16px;
+  }
+  .result-tools a {
+    margin-left: auto;
+  }
+  section .metrics {
+    padding: 16px;
+    gap: 16px 0;
+  }
+  .tabs button {
+    min-height: 40px;
   }
 }

@@ -25,6 +25,7 @@ import { Results } from "./pages/Results";
 import { Compare } from "./pages/Compare";
 import { batches, titles, type Data } from "../../shared/model";
 import "./styles/app.css";
+import "./styles/controls.css";
 const pages = ["投档总览", "基础数据", "投档模拟", "录取结果", "滑档对照"];
 const icons = [LayoutGrid, Database, PlayCircle, ChartColumn, GitCompare];
 const path = "simulations/";
@@ -357,12 +358,11 @@ function App() {
                     </section>
                   ) : (
                     <section key={r.id}>
-                      <div className="bar">
+                      {page === 2 && (
                         <h2>
-                          #{r.id}　{r.name}
+                          快照 #{r.id} · {status(r)}
                         </h2>
-                        <span className="tag">{status(r)}</span>
-                      </div>
+                      )}
                       <Rules rules={r.data.rules} />
                       {page === 2 ? (
                         <>

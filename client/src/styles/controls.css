@@ -1,0 +1,274 @@
+/* 保留原生选择语义、键盘操作和表单校验。支持自定义选择器的浏览器同时绘制弹层。 */
+:root {
+  --focus: #00826b;
+  --thumb: #9abeb4;
+  --track: #edf4f2;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+select {
+  appearance: none;
+  min-height: 44px;
+  padding-right: 44px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-weight: 500;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%23376860' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 14px center;
+  background-repeat: no-repeat;
+}
+.heading select {
+  min-width: min(100%, 310px);
+  max-width: min(100%, 520px);
+}
+select:focus-visible,
+input:focus-visible,
+select:open {
+  outline: 2px solid transparent;
+  border-color: var(--focus);
+  box-shadow: 0 0 0 4px #00826b17;
+}
+input::placeholder {
+  color: #708681;
+}
+form label {
+  min-width: 0;
+  gap: 9px;
+  font-weight: 600;
+}
+form label :is(select, input) {
+  width: 100%;
+}
+form label input {
+  font-weight: 400;
+}
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+.scroll {
+  border: 1px solid #e4edea;
+  border-radius: 12px;
+  overscroll-behavior-x: contain;
+}
+.scroll tbody tr:last-child td {
+  border-bottom: none;
+}
+.scroll th {
+  font-size: 13px;
+  color: #46635e;
+}
+.scroll td:first-child {
+  font-weight: 600;
+}
+.scroll :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  max-width: min(36vw, 220px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.scroll td:first-child {
+  background: #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+  .scroll tr:hover td:first-child {
+    background: #f6faf9;
+  }
+}
+.scroll td:last-child .link {
+  white-space: nowrap;
+}
+.scroll + .scroll {
+  margin-top: 24px;
+}
+.scroll + .end {
+  gap: 16px;
+  font-size: 14px;
+  color: #607971;
+}
+:root,
+.scroll,
+.alert {
+  scrollbar-color: var(--thumb) var(--track);
+}
+.scroll,
+.alert {
+  scrollbar-width: thin;
+}
+@supports selector(::-webkit-scrollbar) {
+  :root,
+  .scroll,
+  .alert {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  ::-webkit-scrollbar {
+    height: 13px;
+    width: 13px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--track);
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--thumb);
+    border: 3px solid var(--track);
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #54877d;
+  }
+}
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    background-image: none;
+    padding-right: 15px;
+    align-items: center;
+    gap: 16px;
+  }
+  select::picker-icon {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex: none;
+    margin: -4px 3px 0 auto;
+    border: solid #376860;
+    border-width: 0 1.7px 1.7px 0;
+    transform: rotate(45deg);
+  }
+  select:open::picker-icon {
+    transform: rotate(225deg);
+    margin-top: 4px;
+  }
+  select::picker(select) {
+    padding: 6px;
+    border: 1px solid #d1e5df;
+    background: white;
+    color: var(--ink);
+    border-radius: 14px;
+    margin-block: 6px;
+    max-height: min(330px, 45dvh);
+    max-width: calc(100vw - 24px);
+    box-shadow:
+      0 12px 38px #153f3720,
+      0 2px 5px #153f370a;
+    scrollbar-width: thin;
+    scrollbar-color: var(--thumb) transparent;
+    overscroll-behavior: contain;
+  }
+  option {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font:
+      500 14px/1.5 "Microsoft YaHei",
+      sans-serif;
+    padding: 11px 13px;
+    border-radius: 8px;
+    min-height: 42px;
+    cursor: pointer;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  option:checked {
+    color: var(--accent);
+    background: var(--mint);
+    font-weight: 600;
+  }
+  option:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    option:hover:not(:checked) {
+      background: #f1f6f5;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  fieldset,
+  form,
+  .pair,
+  .inset,
+  details[open] p {
+    animation: appear 220ms var(--ease-out);
+  }
+  .result-panel,
+  .tabs + .bar {
+    animation: reveal 160ms var(--ease-out);
+  }
+  .tabs button,
+  nav button,
+  .link {
+    transition:
+      background-color 160ms,
+      color 160ms,
+      box-shadow 160ms;
+  }
+  .busy {
+    animation: reveal 160ms 160ms both;
+  }
+  .busy::after {
+    width: 36%;
+    animation: progress 1.15s ease-in-out infinite;
+  }
+  select::picker-icon {
+    transition: transform 180ms var(--ease-out);
+  }
+  select:open:not(:focus-visible)::picker(select) {
+    animation: appear 180ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .primary svg {
+      transition: transform 160ms var(--ease-out);
+    }
+    .primary:hover svg {
+      transform: translateX(3px);
+    }
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes progress {
+  from {
+    transform: translateX(-105%);
+  }
+  to {
+    transform: translateX(285%);
+  }
+}
+@media (forced-colors: active) {
+  select,
+  input {
+    appearance: auto;
+  }
+  select:focus-visible,
+  input:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
