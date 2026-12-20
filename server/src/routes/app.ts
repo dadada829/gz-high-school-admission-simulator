@@ -8,11 +8,13 @@ import {
   datasetSummary,
   describeDataset,
   list,
+  lastLogSequence,
   read,
   save,
   type DB,
 } from "../repositories/store";
 import { compare, detail, execute, start, startCity } from "../services/run";
+import { activeJob, assertIdle, getJob, startJob } from "../services/jobs";
 import {
   clearView,
   csvChunks,
@@ -59,10 +61,20 @@ export function app(db: DB) {
   const api = express.Router();
   server.use("/api", api);
   api.use((req, _res, next) => {
-    if (req.method === "POST") clearView(db);
+    if (req.method === "POST") {
+      assertIdle(db);
+      clearView(db);
+    }
     next();
   });
   api.get("/health", (_req, res) => res.json({ ok: true }));
+  api.get("/jobs/active", (_req, res) => res.json(activeJob(db)));
+  api.get("/jobs/:jobId", (req, res) => {
+    const id = Number(req.params.jobId);
+    if (!Number.isSafeInteger(id) || id < 1)
+      throw new Problem("任务编号不合法");
+    res.json(getJob(db, id));
+  });
   api.get("/dataset", (_req, res) => res.json(dataset(db)));
   api.get("/dataset/summary", (_req, res) => res.json(datasetSummary(db)));
   api.get("/dataset/export", (_req, res) =>
@@ -99,6 +111,9 @@ export function app(db: DB) {
     next();
   });
   api.get(base, (req, res) => res.json(detail(db, +req.params.id)));
+  api.post(base + "/jobs", (req, res) =>
+    res.status(202).json(startJob(db, +req.params.id, req.body)),
+  );
   api.get(base + "/overview", (req, res) =>
     res.json(overview(db, +req.params.id)),
   );
@@ -196,8 +211,11 @@ export function app(db: DB) {
     res.json({ logs, carries });
   });
   api.get(base + "/export.csv", (req, res, next) => {
-    const run = read(db, +req.params.id, { includeLogs: false });
-    const stream = Readable.from(csvChunks(db, run));
+    const { run, throughSequence } = db.transaction(() => ({
+      run: read(db, +req.params.id, { includeLogs: false }),
+      throughSequence: lastLogSequence(db, +req.params.id),
+    }))();
+    const stream = Readable.from(csvChunks(db, run, throughSequence));
     res.attachment("run-" + req.params.id + ".csv");
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     stream.on("error", (error) => {

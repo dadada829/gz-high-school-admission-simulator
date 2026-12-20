@@ -274,63 +274,67 @@ export function logPage(
   filter: { student?: string; batch?: number; schools?: string[] },
   page: Page,
 ) {
-  if (!db.prepare("SELECT 1 FROM simulation_runs WHERE id=?").get(id))
-    throw new Problem("运行不存在", 404);
-  const conditions = ["run_id=?"];
-  const params: (number | string)[] = [id];
-  if (filter.student) {
-    conditions.push("student_id=?");
-    params.push(filter.student);
-  }
-  if (filter.batch) {
-    conditions.push("batch_number=?");
-    params.push(filter.batch);
-  }
-  if (filter.schools?.length) {
-    conditions.push(
-      "school_id IN (" + filter.schools.map(() => "?").join(",") + ")",
-    );
-    params.push(...filter.schools);
-  }
-  const where = conditions.join(" AND ");
-  const total = (
-    db
-      .prepare("SELECT COUNT(*) n FROM processing_logs WHERE " + where)
-      .get(...params) as { n: number }
-  ).n;
-  const rows = db
-    .prepare(
-      "SELECT body FROM processing_logs WHERE " +
-        where +
-        " ORDER BY sequence LIMIT ? OFFSET ?",
-    )
-    .pluck()
-    .all(...params, page.limit, page.offset)
-    .map((body) => JSON.parse(body as string) as Log);
-  const ranks = new Map<string, number>();
-  if (rows.some((l) => l.batch === 1)) {
-    for (const q of view(db, id).run.data.qualifications)
-      ranks.set(q.school + "/" + q.student, q.rank);
-  }
-  const getLine = db.prepare(
-    "SELECT json_extract(body,'$.line') line FROM run_plan_states WHERE run_id=? AND plan_id=?",
-  );
-  const lines = new Map<string, number | null>();
-  const items: LogView[] = rows.map((l) => {
-    if (l.plan && !lines.has(l.plan))
-      lines.set(
-        l.plan,
-        (getLine.get(id, l.plan) as { line: number | null } | undefined)
-          ?.line ?? null,
+  return db.transaction(() => {
+    if (!db.prepare("SELECT 1 FROM simulation_runs WHERE id=?").get(id))
+      throw new Problem("运行不存在", 404);
+    const conditions = ["run_id=?"];
+    const params: (number | string)[] = [id];
+    if (filter.student) {
+      conditions.push("student_id=?");
+      params.push(filter.student);
+    }
+    if (filter.batch) {
+      conditions.push("batch_number=?");
+      params.push(filter.batch);
+    }
+    if (filter.schools?.length) {
+      conditions.push(
+        "school_id IN (" + filter.schools.map(() => "?").join(",") + ")",
       );
-    return {
-      ...l,
-      rank:
-        l.batch === 1 ? (ranks.get(l.school + "/" + l.student) ?? null) : null,
-      line: l.plan ? (lines.get(l.plan) ?? null) : null,
-    };
-  });
-  return { items, total, ...page };
+      params.push(...filter.schools);
+    }
+    const where = conditions.join(" AND ");
+    const total = (
+      db
+        .prepare("SELECT COUNT(*) n FROM processing_logs WHERE " + where)
+        .get(...params) as { n: number }
+    ).n;
+    const rows = db
+      .prepare(
+        "SELECT body FROM processing_logs WHERE " +
+          where +
+          " ORDER BY sequence LIMIT ? OFFSET ?",
+      )
+      .pluck()
+      .all(...params, page.limit, page.offset)
+      .map((body) => JSON.parse(body as string) as Log);
+    const ranks = new Map<string, number>();
+    if (rows.some((l) => l.batch === 1)) {
+      for (const q of view(db, id).run.data.qualifications)
+        ranks.set(q.school + "/" + q.student, q.rank);
+    }
+    const getLine = db.prepare(
+      "SELECT json_extract(body,'$.line') line FROM run_plan_states WHERE run_id=? AND plan_id=?",
+    );
+    const lines = new Map<string, number | null>();
+    const items: LogView[] = rows.map((l) => {
+      if (l.plan && !lines.has(l.plan))
+        lines.set(
+          l.plan,
+          (getLine.get(id, l.plan) as { line: number | null } | undefined)
+            ?.line ?? null,
+        );
+      return {
+        ...l,
+        rank:
+          l.batch === 1
+            ? (ranks.get(l.school + "/" + l.student) ?? null)
+            : null,
+        line: l.plan ? (lines.get(l.plan) ?? null) : null,
+      };
+    });
+    return { items, total, ...page };
+  })();
 }
 
 const csvHead = [
@@ -359,14 +363,18 @@ function csvLine(row: unknown[]) {
     .join(",");
 }
 /** 先顺序汇总日志，再分块输出，避免逐人扫描全部日志。 */
-export function* csvChunks(db: DB, run: RunState) {
+export function* csvChunks(
+  db: DB,
+  run: RunState,
+  throughSequence = Number.MAX_SAFE_INTEGER,
+) {
   const reasons = new Map<string, string>();
   const rows = db
     .prepare(
-      "SELECT body FROM processing_logs WHERE run_id=? ORDER BY sequence",
+      "SELECT body FROM processing_logs WHERE run_id=? AND sequence<=? ORDER BY sequence",
     )
     .pluck()
-    .iterate(run.id);
+    .iterate(run.id, throughSequence);
   for (const body of rows) {
     const log = JSON.parse(body as string) as Log;
     const part = log.school + " " + log.reason;

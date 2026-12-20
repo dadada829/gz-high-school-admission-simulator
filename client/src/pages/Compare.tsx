@@ -8,10 +8,12 @@ import { RemoteLogs } from "../components/RemoteLogs";
 export function Compare({
   r,
   after,
+  disabled,
   submit,
 }: {
   r: RunOverview;
   after?: RunOverview;
+  disabled?: boolean;
   submit: (value: unknown) => void;
 }) {
   const label = after?.label?.match(/^([a-zA-Z0-9_-]+) · 第([1-4])批$/);
@@ -137,7 +139,9 @@ export function Compare({
                     onChange={(e) => input(e.target.value)}
                   />
                 </label>
-                <button className="primary">调整志愿并重跑</button>
+                <button className="primary" disabled={disabled}>
+                  调整志愿并重跑
+                </button>
                 <small>
                   可选学校　{schools.map((s) => s.id + " " + s.name).join("　")}
                 </small>

@@ -4,6 +4,7 @@ import {
   create,
   dataset,
   lastLogSequence,
+  progress,
   read,
   snapshot,
   write,
@@ -30,11 +31,21 @@ export function execute(
   id: number,
   all: boolean,
   expectedBatch?: number,
+  onBatch?: (batch: number) => void,
 ) {
   let next: number;
+  let cached: ReturnType<typeof read> | undefined;
   do {
-    next = db.transaction(() => {
-      const r = read(db, id, { includeLogs: false });
+    const step = db.transaction(() => {
+      const r = cached ?? read(db, id, { includeLogs: false });
+      if (cached) {
+        const current = progress(db, id);
+        if (
+          current.currentBatch !== r.currentBatch ||
+          current.status !== r.status
+        )
+          throw new Problem("运行进度已改变，请刷新后再操作", 409);
+      }
       if (r.status === "completed") throw new Problem("该运行已完成", 409);
       if (expectedBatch !== undefined && r.currentBatch !== expectedBatch)
         throw new Problem("运行进度已改变，请刷新后再操作", 409);
@@ -51,9 +62,25 @@ export function execute(
         lastLogSequence(db, id),
       );
       write(db, id, state, r);
-      expectedBatch = r.currentBatch + 1;
-      return r.currentBatch + 1;
+      const following = r.currentBatch + 1;
+      return {
+        following,
+        cached:
+          all && following <= 4
+            ? {
+                ...r,
+                ...state,
+                logs: [],
+                currentBatch: following,
+                status: "in_progress" as const,
+              }
+            : undefined,
+      };
     })();
+    next = step.following;
+    cached = step.cached;
+    expectedBatch = next;
+    onBatch?.(next - 1);
   } while (all && next <= 4);
   return id;
 }
@@ -63,7 +90,12 @@ const change = z.strictObject({
   choices: z.array(z.string()).min(1),
 });
 /** 从完成快照派生新运行，唯一可改字段为指定批次的志愿序列。 */
-export function compare(db: DB, id: number, body: unknown) {
+export function compare(
+  db: DB,
+  id: number,
+  body: unknown,
+  onBatch?: (batch: number) => void,
+) {
   return db.transaction(() => {
     const r = snapshot(db, id);
     if (r.status !== "completed") throw new Problem("请先完成四批投档", 409);
@@ -82,6 +114,8 @@ export function compare(db: DB, id: number, body: unknown) {
       db,
       create(db, parse(r.data), "调整后 · " + label, id, label),
       true,
+      undefined,
+      onBatch,
     );
   })();
 }

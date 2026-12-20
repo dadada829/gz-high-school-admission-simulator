@@ -125,9 +125,23 @@ export function advance(
       choice: i + 1,
       tier: tier(score, d.rules),
       target: key(school, batch, middle),
+      targetOrder: 0,
       rank: ranks.get(school + "/" + p.student),
     }));
   });
+  if (batch !== 1) {
+    // 先按原有排序规则为目标编号，避免排序时反复比较字符串。
+    const targets = [...new Set(queue.map((item) => item.target))].sort(
+      (a, b) => a.localeCompare(b),
+    );
+    const order = new Map<string, number>();
+    let rank = 0;
+    for (let i = 0; i < targets.length; i++) {
+      if (i && targets[i - 1].localeCompare(targets[i]) !== 0) rank++;
+      order.set(targets[i], rank);
+    }
+    for (const item of queue) item.targetOrder = order.get(item.target)!;
+  }
   // 先全局排梯度和志愿，再分计划。无资格、低于线的志愿仍记入解释日志。
   queue.sort((a, b) =>
     batch === 1
@@ -136,12 +150,18 @@ export function advance(
         a.student.localeCompare(b.student)
       : (a.tier ?? Infinity) - (b.tier ?? Infinity) ||
         a.choice - b.choice ||
-        a.target.localeCompare(b.target) ||
+        a.targetOrder - b.targetOrder ||
         b.score - a.score ||
         a.tie - b.tie ||
         a.student.localeCompare(b.student),
   );
-  for (const { target, rank, tier, ...item } of queue) {
+  for (const {
+    target,
+    targetOrder: _targetOrder,
+    rank,
+    tier,
+    ...item
+  } of queue) {
     const p = plans.get(target);
     const before = p?.remaining ?? null;
     const prior = admitted.get(item.student);

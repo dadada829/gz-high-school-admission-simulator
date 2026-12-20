@@ -20,6 +20,9 @@ import {
 } from "lucide-react";
 import {
   api,
+  ApiError,
+  type Job,
+  type JobRequest,
   type RunOverview,
   type DatasetSummary,
   type Meta,
@@ -56,6 +59,7 @@ function App() {
   const [busy, loading] = useState(false);
   const [error, warn] = useState("");
   const [notice, tell] = useState("");
+  const [job, setJob] = useState<Job | null>(null);
   /** 执行一次页面操作，显示服务端返回的错误且保留原页面。 */
   const task: Task = async (fn) => {
     loading(true);
@@ -88,8 +92,46 @@ function App() {
     origin(source);
   }
   useEffect(() => {
-    task(() => refresh());
+    task(async () => {
+      const active = await api<Job | null>("jobs/active");
+      setJob(active);
+      await refresh(active?.sourceId);
+    });
   }, []);
+  useEffect(() => {
+    if (job?.id === undefined) return;
+    const id = job.id;
+    let active = true;
+    let timer: number;
+    async function poll() {
+      try {
+        const latest = await api<Job>("jobs/" + id);
+        if (!active) return;
+        if (latest.state === "running") {
+          setJob(latest);
+          timer = window.setTimeout(poll, 750);
+          return;
+        }
+        await refresh(latest.resultId ?? latest.sourceId);
+        if (!active) return;
+        if (latest.state === "failed") warn(latest.error || "后台投档失败");
+        setJob(null);
+      } catch (error) {
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 404) {
+          setJob(null);
+          warn("后台任务已失联，请刷新查看已保存批次后重试。");
+        } else {
+          timer = window.setTimeout(poll, 1500);
+        }
+      }
+    }
+    timer = window.setTimeout(poll, 500);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [job?.id]);
   useEffect(() => {
     if (page !== 1) return;
     let active = true;
@@ -122,6 +164,13 @@ function App() {
       const result = await api<{ id: number }>(url, body);
       await refresh(result.id);
       go(to);
+    });
+  }
+  /** 后台任务提交后立即返回，页面继续响应并轮询进度。 */
+  function runJob(id: number, request: JobRequest) {
+    task(async () => {
+      const started = await api<Job>(path + id + "/jobs", request);
+      setJob(started);
     });
   }
   const picker = (
@@ -200,6 +249,15 @@ function App() {
           </div>
         )}
         {notice && <p className="note">{notice}</p>}
+        {job && (
+          <p className="note" role="status">
+            后台投档中，
+            {job.completedBatch
+              ? "已处理至第 " + job.completedBatch + " 批"
+              : "正在准备"}
+            。你可以继续浏览页面。
+          </p>
+        )}
         <fieldset key={page} disabled={busy} aria-busy={busy}>
           {page === 0 ? (
             <>
@@ -422,8 +480,10 @@ function App() {
                               <>
                                 <button
                                   className="primary"
+                                  disabled={!!job}
                                   onClick={() =>
-                                    run(path + r.id + "/next-batch", {
+                                    runJob(r.id, {
+                                      action: "next-batch",
                                       expectedBatch: r.currentBatch,
                                     })
                                   }
@@ -432,8 +492,10 @@ function App() {
                                   {titles[r.currentBatch]}
                                 </button>
                                 <button
+                                  disabled={!!job}
                                   onClick={() =>
-                                    run(path + r.id + "/run-all", {
+                                    runJob(r.id, {
+                                      action: "run-all",
                                       expectedBatch: r.currentBatch,
                                     })
                                   }
@@ -472,8 +534,12 @@ function App() {
                         <Compare
                           r={parent ?? r}
                           after={parent ? r : undefined}
+                          disabled={!!job}
                           submit={(value) =>
-                            run(path + (parent ?? r).id + "/compare", value, 4)
+                            runJob((parent ?? r).id, {
+                              action: "compare",
+                              change: value,
+                            })
                           }
                         />
                       ) : (

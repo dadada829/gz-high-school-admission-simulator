@@ -7,6 +7,7 @@ import {
   labels,
   parse,
   split,
+  firstTierLine,
   type Data,
 } from "../../../shared/model";
 const fields = {
@@ -184,6 +185,29 @@ export function Editor({
         <h2>
           {labels[group]} · {rows.length}
         </h2>
+        {group === "rules" && (
+          <button
+            className="push"
+            disabled={!d.students.length || edit !== null}
+            onClick={() =>
+              task(async () => {
+                const G1 = firstTierLine(d.students);
+                if (G1 < d.rules.L)
+                  throw Error("前 10% 分界低于最低控制线，请检查成绩与 L。");
+                if (
+                  confirm(
+                    "按考生总数的 10% 向上取整，分界同分者全部进入第一梯度。将草稿 G1 调整为 " +
+                      G1 +
+                      " 分？",
+                  )
+                )
+                  update({ ...d, rules: { ...d.rules, G1 } });
+              })
+            }
+          >
+            按前 10% 计算 G1
+          </button>
+        )}
         {group !== "rules" && (
           <>
             <input
@@ -205,7 +229,11 @@ export function Editor({
       </div>
       {group === "plans" && (
         <>
-          <p>仅第二批绑定初中。控制线留空时使用全市最低控制线。</p>
+          <p>
+            仅第二批绑定初中。控制线留空时使用全市最低控制线。第三批学校名额分配占
+            50%，设自招计划时自招占 10%，均向下取整。总计划不足 10
+            人的教学样例允许自招 1 人。
+          </p>
           <Table
             head={[
               "高中",
