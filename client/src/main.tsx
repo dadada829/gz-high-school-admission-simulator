@@ -18,7 +18,13 @@ import {
   Users,
   Landmark,
 } from "lucide-react";
-import { api, type Run, type Meta, type Task } from "./api";
+import {
+  api,
+  type RunOverview,
+  type DatasetSummary,
+  type Meta,
+  type Task,
+} from "./api";
 import { Rules, Table, Plans } from "./components/common";
 import { Editor } from "./pages/Editor";
 import { Results } from "./pages/Results";
@@ -40,10 +46,11 @@ function status(m: Meta) {
 /** 以当前快照和基础资料为独立数据源，统一处理请求、错误及导航。 */
 function App() {
   const [page, setPage] = useState(0);
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useState<DatasetSummary | null>(null);
+  const [editorData, setEditorData] = useState<Data | null | undefined>();
   const [runs, setRuns] = useState<Meta[]>([]);
-  const [r, current] = useState<Run>();
-  const [parent, origin] = useState<Run>();
+  const [r, current] = useState<RunOverview>();
+  const [parent, origin] = useState<RunOverview>();
   const [name, title] = useState("");
   const [dirty, mark] = useState(false);
   const [busy, loading] = useState(false);
@@ -65,12 +72,16 @@ function App() {
   /** 读取历史与对应基准运行，默认选中最新快照。 */
   async function refresh(id?: number) {
     const [d, all] = await Promise.all([
-      api<Data | null>("dataset"),
+      api<DatasetSummary | null>("dataset/summary"),
       api<Meta[]>("simulations"),
     ]);
     const selected = id ?? all[0]?.id;
-    const run = selected ? await api<Run>(path + selected) : undefined;
-    const source = run?.parent ? await api<Run>(path + run.parent) : undefined;
+    const run = selected
+      ? await api<RunOverview>(path + selected + "/overview")
+      : undefined;
+    const source = run?.parent
+      ? await api<RunOverview>(path + run.parent + "/overview")
+      : undefined;
     setData(d);
     setRuns(all);
     current(run);
@@ -79,11 +90,27 @@ function App() {
   useEffect(() => {
     task(() => refresh());
   }, []);
+  useEffect(() => {
+    if (page !== 1) return;
+    let active = true;
+    api<Data | null>("dataset").then(
+      (value) => {
+        if (active) setEditorData(value);
+      },
+      (error) => {
+        if (active) warn(String(error.message ?? error));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [page]);
   /** 离开草稿需显式确认。 */
   function go(n: number) {
     if (n === page) return;
     if (dirty && !confirm("离开将丢弃尚未保存的草稿，继续吗？")) return;
     mark(false);
+    if (n === 1) setEditorData(undefined);
     warn("");
     tell("");
     setPage(n);
@@ -130,10 +157,10 @@ function App() {
     </div>
   );
   const metrics = [
-    ["考生人数", data?.students.length],
-    ["生源初中", data?.middles.length],
-    ["招生高中", data?.schools.length],
-    ["招生计划", data?.plans.length],
+    ["考生人数", data?.students],
+    ["生源初中", data?.middles],
+    ["招生高中", data?.schools],
+    ["招生计划", data?.plans],
     ["运行快照", runs.length],
   ];
   return (
@@ -320,17 +347,26 @@ function App() {
               </div>
               {page === 1 ? (
                 <section>
-                  <Editor
-                    data={data}
-                    dirty={mark}
-                    task={task}
-                    save={async (d) => {
-                      await api("dataset/import", d);
-                      await refresh(r?.id);
-                      mark(false);
-                      tell("已保存，新建快照后生效。");
-                    }}
-                  />
+                  {editorData === undefined ? (
+                    <p>正在加载基础数据…</p>
+                  ) : (
+                    <Editor
+                      data={editorData}
+                      dirty={mark}
+                      task={task}
+                      save={async (d) => {
+                        setData(
+                          await api<DatasetSummary>(
+                            "dataset/import?summary=1",
+                            d,
+                          ),
+                        );
+                        setEditorData(d);
+                        mark(false);
+                        tell("已保存，新建快照后生效。");
+                      }}
+                    />
+                  )}
                 </section>
               ) : (
                 <>
@@ -344,7 +380,21 @@ function App() {
                           <p>请先在总览载入数据。</p>
                         )}
                       </div>
-                      {create}
+                      <div>
+                        {create}
+                        <button
+                          onClick={() => {
+                            if (
+                              confirm(
+                                "创建 15 万名虚构考生、500 所初中、150 所高中的独立快照？完整运行约占用 500 MB 磁盘，保留现有资料和历史。",
+                              )
+                            )
+                              run("demo/city", { confirm: true });
+                          }}
+                        >
+                          新建 15 万人演示快照
+                        </button>
+                      </div>
                     </section>
                   )}
                   {!r ? (
@@ -360,7 +410,8 @@ function App() {
                     <section key={r.id}>
                       {page === 2 && (
                         <h2>
-                          快照 #{r.id} · {status(r)}
+                          快照 #{r.id} · {status(r)} ·{" "}
+                          {r.summary.count + r.summary.pending} 名考生
                         </h2>
                       )}
                       <Rules rules={r.data.rules} />
@@ -372,14 +423,20 @@ function App() {
                                 <button
                                   className="primary"
                                   onClick={() =>
-                                    run(path + r.id + "/next-batch")
+                                    run(path + r.id + "/next-batch", {
+                                      expectedBatch: r.currentBatch,
+                                    })
                                   }
                                 >
                                   运行第 {r.currentBatch} 批 ·{" "}
                                   {titles[r.currentBatch]}
                                 </button>
                                 <button
-                                  onClick={() => run(path + r.id + "/run-all")}
+                                  onClick={() =>
+                                    run(path + r.id + "/run-all", {
+                                      expectedBatch: r.currentBatch,
+                                    })
+                                  }
                                 >
                                   完整运行
                                 </button>
@@ -407,7 +464,7 @@ function App() {
                               s.balance,
                             ])}
                           />
-                          <Plans r={r} />
+                          <Plans key={r.currentBatch} r={r} />
                         </>
                       ) : page === 3 ? (
                         <Results r={r} />

@@ -28,14 +28,67 @@ export function open(
 ) {
   mkdirSync(dirname(path), { recursive: true });
   const db = new Database(path);
-  db.exec(readFileSync(new URL("../db/schema.sql", import.meta.url), "utf8"));
-  return db;
+  try {
+    // 大批量写入日志时保留更多索引页，减少随机读写。
+    db.exec("PRAGMA cache_size=-65536");
+    db.exec(readFileSync(new URL("../db/schema.sql", import.meta.url), "utf8"));
+    prepareLogIndexes(db);
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}
+/** 为旧库补齐日志查询字段，保留原有流水及顺序。 */
+export function prepareLogIndexes(db: DB) {
+  const columns = new Set(
+    (
+      db.prepare("PRAGMA table_info(processing_logs)").all() as {
+        name: string;
+      }[]
+    ).map((c) => c.name),
+  );
+  const fields = [
+    ["student_id", "TEXT", "$.student"],
+    ["batch_number", "INTEGER", "$.batch"],
+    ["school_id", "TEXT", "$.school"],
+  ];
+  const missing = fields.filter(([name]) => !columns.has(name));
+  if (missing.length)
+    db.transaction(() => {
+      for (const [name, type] of missing)
+        db.exec("ALTER TABLE processing_logs ADD COLUMN " + name + " " + type);
+      const assignments = missing.map(
+        ([name, , path]) => name + "=json_extract(body,'" + path + "')",
+      );
+      db.exec("UPDATE processing_logs SET " + assignments.join(","));
+    })();
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS processing_logs_by_student
+      ON processing_logs(run_id,student_id,sequence);
+    CREATE INDEX IF NOT EXISTS processing_logs_by_batch_school
+      ON processing_logs(run_id,batch_number,school_id,sequence);
+  `);
 }
 /** 返回当前数据。空库以 null 表示。 */
 export function dataset(db: DB): Data | null {
   const row = db.prepare("SELECT body FROM dataset").pluck().get() as
     string | undefined;
   return row ? JSON.parse(row) : null;
+}
+/** 总览只需要参数和数量，编辑页面按需读取完整资料。 */
+export function datasetSummary(db: DB) {
+  const data = dataset(db);
+  return data ? describeDataset(data) : null;
+}
+export function describeDataset(data: Data) {
+  return {
+    rules: data.rules,
+    students: data.students.length,
+    schools: data.schools.length,
+    middles: data.middles.length,
+    plans: data.plans.length,
+  };
 }
 /** 在事务内整包校验并替换基础数据；重置时同时清除历史。 */
 export function save(db: DB, value: unknown, reset = false) {
@@ -54,14 +107,32 @@ export function list(db: DB) {
     .prepare("SELECT " + columns + " FROM simulation_runs ORDER BY id DESC")
     .all() as Meta[];
 }
+/** 已持久化日志的末尾序号，供下一批续写。 */
+export function lastLogSequence(db: DB, id: number) {
+  return (
+    db
+      .prepare(
+        "SELECT COALESCE(MAX(sequence),0) n FROM processing_logs WHERE run_id=?",
+      )
+      .get(id) as { n: number }
+  ).n;
+}
 /** 通过固定表名映射写入运行结果，流水只追加本批新增部分。 */
 export function write(db: DB, id: number, state: State, previous?: State) {
   db.prepare("DELETE FROM run_plan_states WHERE run_id=?").run(id);
   for (const group of Object.keys(tables) as (keyof typeof tables)[]) {
+    const offset = group === "plans" ? 0 : (previous?.[group].length ?? 0);
+    if (group === "logs") {
+      const insert = db.prepare(
+        "INSERT INTO processing_logs(run_id,body,student_id,batch_number,school_id) VALUES(?,?,?,?,?)",
+      );
+      for (const row of state.logs.slice(offset))
+        insert.run(id, JSON.stringify(row), row.student, row.batch, row.school);
+      continue;
+    }
     const stmt = db.prepare(
       "INSERT INTO " + tables[group] + "(run_id,body) VALUES(?,?)",
     );
-    const offset = group === "plans" ? 0 : (previous?.[group].length ?? 0);
     for (const row of state[group].slice(offset))
       stmt.run(id, JSON.stringify(row));
   }
@@ -92,8 +163,8 @@ export function create(
     return id;
   })();
 }
-/** 加载指定历史快照与有序明细，不读取当前基础资料。 */
-export function read(db: DB, id: number) {
+/** 读取运行元数据和冻结的输入，不读取流水。 */
+export function snapshot(db: DB, id: number) {
   const row = db
     .prepare(
       "SELECT " +
@@ -103,14 +174,28 @@ export function read(db: DB, id: number) {
     .get(id) as Meta & { input: string; summaries: string };
   if (!row) throw new Problem("运行不存在", 404);
   const { input, summaries, ...meta } = row;
+  return {
+    ...meta,
+    data: JSON.parse(input) as Data,
+    summaries: JSON.parse(summaries) as State["summaries"],
+  };
+}
+/** 加载历史快照与有序明细，按需跳过处理日志。 */
+export function read(
+  db: DB,
+  id: number,
+  options: { includeLogs?: boolean } = {},
+) {
+  const run = snapshot(db, id);
   const state: State = {
     plans: [],
     records: [],
     logs: [],
     carries: [],
-    summaries: JSON.parse(summaries),
+    summaries: run.summaries,
   };
   for (const group of Object.keys(tables) as (keyof typeof tables)[]) {
+    if (group === "logs" && options.includeLogs === false) continue;
     state[group] = db
       .prepare(
         "SELECT body FROM " + tables[group] + " WHERE run_id=? ORDER BY rowid",
@@ -119,5 +204,5 @@ export function read(db: DB, id: number) {
       .all(id)
       .map((body) => JSON.parse(body as string));
   }
-  return { ...meta, data: JSON.parse(input) as Data, ...state };
+  return { ...run, ...state };
 }

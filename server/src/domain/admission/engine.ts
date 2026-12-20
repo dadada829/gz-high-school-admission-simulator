@@ -58,12 +58,17 @@ export function initial(d: Data) {
 }
 /** 仅在一二批结束时调用。合并同校子计划，一次增加统招余额。 */
 function transfer(state: State, batch: number) {
+  const bySchool = new Map<string, typeof state.plans>();
+  for (const p of state.plans) {
+    if (p.batch !== batch || !p.remaining) continue;
+    const group = bySchool.get(p.school) ?? [];
+    group.push(p);
+    bySchool.set(p.school, group);
+  }
   for (const target of state.plans.filter((p) => p.batch === 3)) {
     const sources = [];
     let amount = 0;
-    for (const p of state.plans) {
-      if (p.school !== target.school || p.batch !== batch || !p.remaining)
-        continue;
+    for (const p of bySchool.get(target.school) ?? []) {
       sources.push({ id: p.id, amount: p.remaining });
       amount += p.remaining;
       p.outgoing = p.remaining;
@@ -83,8 +88,20 @@ function transfer(state: State, batch: number) {
   }
 }
 /** 对已校验快照执行一个批次，返回新状态，保留原状态供事务回滚。 */
-export function advance(d: Data, previous: State, batch: number) {
-  const state = structuredClone(previous);
+export function advance(
+  d: Data,
+  previous: State,
+  batch: number,
+  logOffset = 0,
+) {
+  // 只有计划余额会原地修改。已有流水保持只读，各批共享其记录对象。
+  const state: State = {
+    plans: previous.plans.map((p) => ({ ...p })),
+    records: previous.records.slice(),
+    logs: previous.logs.slice(),
+    carries: previous.carries.slice(),
+    summaries: previous.summaries.slice(),
+  };
   const students = new Map(d.students.map((s) => [s.id, s]));
   const plans = new Map(
     state.plans.map((p) => [key(p.school, p.batch, p.middle), p]),
@@ -150,7 +167,7 @@ export function advance(d: Data, previous: State, batch: number) {
       tier,
       reason,
       plan: p?.id,
-      sequence: state.logs.length + 1,
+      sequence: logOffset + state.logs.length + 1,
       before,
       after: p?.remaining ?? null,
     });
@@ -174,16 +191,24 @@ export function simulate(d: Data) {
 }
 /** 按实际录取顺序取末位，独立计算最低分与有效计划完成率。 */
 export function statistics(state: State) {
+  const byPlan = new Map<string, { minimum: number; last: Entry }>();
+  for (const record of state.records) {
+    const current = byPlan.get(record.plan);
+    if (current) {
+      current.minimum = Math.min(current.minimum, record.score);
+      current.last = record;
+    } else {
+      byPlan.set(record.plan, { minimum: record.score, last: record });
+    }
+  }
   return state.plans.map((p) => {
-    const rows = state.records.filter((r) => r.plan === p.id);
+    const rows = byPlan.get(p.id);
     const effective = p.quota + p.incoming;
     return {
       ...p,
       rate: effective ? p.count / effective : null,
-      minimum: rows.length
-        ? rows.reduce((n, r) => Math.min(n, r.score), Infinity)
-        : null,
-      last: rows.at(-1) ?? null,
+      minimum: rows?.minimum ?? null,
+      last: rows?.last ?? null,
     };
   });
 }

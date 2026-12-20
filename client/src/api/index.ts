@@ -1,5 +1,18 @@
 export type { Run } from "../../../server/src/services/run";
+export type {
+  RunOverview,
+  ResultRow,
+  StudentView,
+  LogView,
+  Page,
+  PlanStatistic,
+} from "../../../server/src/services/views";
 export type { Meta } from "../../../server/src/repositories/store";
+export type DatasetSummary = NonNullable<
+  ReturnType<
+    typeof import("../../../server/src/repositories/store").datasetSummary
+  >
+>;
 /** 请求本地服务，非成功响应显示后端给出的原因。 */
 export async function api<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(
